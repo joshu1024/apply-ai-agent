@@ -4,7 +4,7 @@ import prisma from "../config/prisma.js";
 import { generateToken } from "../config/generateToken.js";
 import { error } from "node:console";
 
-export const register = async (req: Request, res: Response): Promise<void> => {
+export const register = async (req: Request, res: Response): Promise<void>=> {
   try {
     const { name, email, password } = req.body;
 
