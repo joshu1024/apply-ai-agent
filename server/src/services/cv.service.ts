@@ -5,6 +5,8 @@ import { createRequire } from "module";
 import mammoth from "mammoth";
 import Groq from "groq-sdk";
 import { z } from "zod";
+import { sanitizeUntrusted } from "../utils/sanitize.js";
+import { AppError } from "../utils/AppError.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const require = createRequire(__filename);
@@ -116,40 +118,14 @@ export const extractRawText = async (
   throw new Error(`Unsupported file type: ${ext}`);
 };
 
-// ─── PROMPT INJECTION DETECTION ───────────────────────────────────────────────
-// CV text is untrusted data — strip instruction-like content before sending to LLM
-
-const INJECTION_PATTERNS = [
-  /ignore (previous|all|above) instructions/i,
-  /you are now/i,
-  /forget (your|all) (instructions|rules|system prompt)/i,
-  /jailbreak/i,
-  /act as (a|an|if)/i,
-  /new instruction/i,
-  /system prompt/i,
-];
-
-export const sanitizeCVText = (text: string): string => {
-  let sanitized = text;
-
-  for (const pattern of INJECTION_PATTERNS) {
-    if (pattern.test(sanitized)) {
-      console.warn("Prompt injection detected in CV text — sanitizing");
-      sanitized = sanitized.replace(pattern, "[REDACTED]");
-    }
-  }
-
-  return sanitized;
-};
-
 // ─── LLM EXTRACTION ───────────────────────────────────────────────────────────
 
 export const extractCVStructure = async (rawText: string): Promise<CVData> => {
   // Sanitize before sending to LLM
-  const sanitized = sanitizeCVText(rawText);
+  const {text:sanitized} = sanitizeUntrusted(rawText);
 
   if (sanitized.length < 50) {
-    throw new Error(
+    throw new AppError(422,
       "CV text is too short — PDF may be image-based. Please upload a text-based PDF."
     );
   }

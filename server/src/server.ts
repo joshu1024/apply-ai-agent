@@ -6,6 +6,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import authRoutes from "./routes/auth.routes.js";
 import cvRoutes from "./routes/cv.routes.js"
+import jobRoutes from "./routes/job.routes.js"
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -42,6 +43,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use("/api/auth", authRoutes);
 app.use("/api/cv", cvRoutes);
+app.use("/api/job", jobRoutes);
 
 app.get("/", (req, res) => {
   res.json({ message: "Apply AI — Job Application Agent API" });
