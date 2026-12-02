@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import prisma from "../config/prisma.js";
 import { generateToken } from "../config/generateToken.js";
-import { error } from "node:console";
+import { AuthRequest } from "../types/index.js";
 
 export const register = async (req: Request, res: Response): Promise<void>=> {
   try {
@@ -70,9 +70,9 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     res.status(500).json({ error: "Login failed." });
   }
 };
-export const getMe = async (req: Request, res: Response): Promise<void> => {
+export const getMe = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const userId = (req as any).user?.id;
+    const userId = req.user?.id;
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user) {
       res.status(404).json({ error: "User not found." });
@@ -80,6 +80,7 @@ export const getMe = async (req: Request, res: Response): Promise<void> => {
     }
     res.json({ id: user.id, name: user.name, email: user.email, role: user.role });
   } catch (error) {
+    console.log(error);
     res.status(500).json({ error: "Failed to fetch user." });
   }
 };

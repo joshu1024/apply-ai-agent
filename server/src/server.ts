@@ -1,5 +1,5 @@
 import "dotenv/config";
-import express, { NextFunction, Request, Response } from "express";
+import express from "express";
 import cors from "cors";
 import fs from "fs";
 import path from "path";
@@ -7,6 +7,8 @@ import { fileURLToPath } from "url";
 import authRoutes from "./routes/auth.routes.js";
 import cvRoutes from "./routes/cv.routes.js"
 import jobRoutes from "./routes/job.routes.js"
+import runRoutes from "./routes/run.routes.js"
+import { errorHandler, notFound } from "./middleware/error.middleware.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -44,17 +46,14 @@ app.use(express.urlencoded({ extended: true }));
 app.use("/api/auth", authRoutes);
 app.use("/api/cv", cvRoutes);
 app.use("/api/job", jobRoutes);
+app.use("/api/runs",runRoutes)
+app.use(notFound);
+app.use(errorHandler);
 
 app.get("/", (req, res) => {
   res.json({ message: "Apply AI — Job Application Agent API" });
 });
-app.use((err: any, req: Request, res: Response, next: NextFunction) => {
-  console.error("Unhandled error:", err.message);
-  const status = err.status || err.statusCode || 500;
-  res.status(status).json({
-    error: err.message || "Internal server error",
-  });
-});
+
 app.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
 });

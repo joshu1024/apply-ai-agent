@@ -1,6 +1,6 @@
 import { fetch, type Response } from "undici";
 import * as cheerio from "cheerio";
-import { AppError } from "../utils/AppError.js";
+import { AppError, RunAbortedError } from "../utils/AppError.js";
 import { assertSafeUrl, fetchError, guardedDispatcher } from "../utils/ssrf.js";
 
 const MAX_BYTES = 1_000_000, MAX_REDIRECTS = 3, TIMEOUT_MS = 8000, MIN_TEXT = 200, MAX_TEXT = 12000;
@@ -19,19 +19,25 @@ const readLimited = async (res: Response) => {
   return Buffer.concat(chunks).toString("utf-8");
 };
 
-export const fetchJobPage = async (rawUrl: string) => {
+export const fetchJobPage = async (rawUrl: string,runSignal?:AbortSignal) => {
   let url = assertSafeUrl(rawUrl);
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     let res: Response;
+    const signal = AbortSignal.any([AbortSignal.timeout(TIMEOUT_MS), ...(runSignal ? [runSignal] : [])]);
+  
     try {
       res = await fetch(url, {
         redirect: "manual",
         dispatcher: guardedDispatcher,
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal,
         headers: { "User-Agent": "Mozilla/5.0 (compatible; ApplyAI/1.0)", Accept: "text/html,text/plain" },
       });
-    } catch { throw fetchError(); }
+    } catch { if (runSignal?.aborted) {
+    throw new RunAbortedError();
+  }
+
+  throw fetchError(); }
 
     if ([301, 302, 303, 307, 308].includes(res.status)) {
       const location = res.headers.get("location");

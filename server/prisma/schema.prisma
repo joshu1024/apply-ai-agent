@@ -27,6 +27,7 @@ model User {
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   applications Application[]
+  runs         AgentRun[]
 }
 
 model Application {
@@ -50,4 +51,41 @@ model Application {
   error              String?
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
+}
+
+model AgentRun {
+  id         String       @id @default(uuid())
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status     String       @default("queued")
+  stopReason String?
+  error      String?
+  cvText     String
+  jobText    String?
+  jobUrl     String?
+  state      Json?
+  iterations Int          @default(0)
+  tokensUsed Int          @default(0)
+  costUsd    Float        @default(0)
+  costCapUsd Float        @default(0.1)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  finishedAt DateTime?
+  events     TraceEvent[]
+
+  @@index([userId])
+}
+
+model TraceEvent {
+  id         String   @id @default(uuid())
+  runId      String
+  run        AgentRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  seq        Int
+  type       String
+  tool       String?
+  data       Json
+  durationMs Int?
+  createdAt  DateTime @default(now())
+
+  @@unique([runId, seq])
 }

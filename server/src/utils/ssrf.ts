@@ -1,5 +1,5 @@
 import { AppError } from "./AppError.js";
-import net from "node:net"
+import net, { LookupFunction } from "node:net"
 import dns from "node:dns";
 import {Agent} from "undici"
 
@@ -33,13 +33,17 @@ export const assertSafeUrl = (raw: string): URL => {
   return url;
 };
 
-const guardedLookup=(hostname:string,options:dns.LookupOptions,cb:(...a:any[])=>void)=>{
-    dns.lookup(hostname,options,(err,address,family)=>{
-        if(err) return cb(err);
-        const list = Array.isArray(address) ? address : [{address:address as string}];
-        if(list.some((a)=> isBlockedIp(a.address))) return cb(new Error("The address is blocked"));
-        cb(null,address,family);
-    })
-}
+const guardedLookup: LookupFunction = (hostname, options, cb) => {
+  dns.lookup(hostname, options, (err, address, family) => {
+    if (err) return cb(err, "");
+    const addrs = Array.isArray(address) ? address.map((a) => a.address) : [address];
+    if (addrs.some((a) => isBlockedIp(a))) {
+      const blockedErr: NodeJS.ErrnoException = new Error("blocked address");
+      blockedErr.code = "EBLOCKED";
+      return cb(blockedErr, "");
+    }
+    cb(null, address, family);
+  });
+};
 
 export const guardedDispatcher = new Agent({connect:{lookup:guardedLookup}})
